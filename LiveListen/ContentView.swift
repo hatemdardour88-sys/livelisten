@@ -162,6 +162,16 @@ struct ContentView: View {
                     Text(url.lastPathComponent).font(.system(size: 11))
                         .foregroundStyle(.white.opacity(0.7)).lineLimit(1)
                     Spacer()
+                    Button {
+                        if audio.isPlayingRecording { audio.stopPlayback() }
+                        else { audio.playLatestRecording() }
+                    } label: {
+                        Label(audio.isPlayingRecording ? "Stop" : "Play",
+                              systemImage: audio.isPlayingRecording ? "stop.fill" : "play.fill")
+                    }
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(.cyan)
+                    .disabled(audio.isMonitoring)
                     Button("Delete") { audio.deleteLatestRecording() }
                         .font(.system(size: 12, weight: .semibold)).foregroundStyle(.red.opacity(0.9))
                 }
