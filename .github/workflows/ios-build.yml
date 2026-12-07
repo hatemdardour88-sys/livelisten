@@ -17,7 +17,7 @@ jobs:
 
   build:
     name: Compile and package
-    runs-on: macos-26
+    runs-on: macos-26-intel
     timeout-minutes: 30
     steps:
       # actions/checkout cannot be used: this repository stores Git objects with
@@ -182,7 +182,7 @@ jobs:
           test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist")" = "com.hatemdardour.livelisten"
           plutil -lint "$APP/Info.plist"
 
-          xcrun simctl boot "$UDID"
+          xcrun simctl boot "$UDID" 2>/dev/null || true
           xcrun simctl bootstatus "$UDID" -b
           xcrun simctl ui "$UDID" appearance dark
           xcrun simctl install "$UDID" "$APP"
