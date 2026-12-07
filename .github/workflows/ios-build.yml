@@ -8,26 +8,63 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ios-build-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
 jobs:
   build:
-    runs-on: macos-15
+    name: Compile and package
+    runs-on: macos-26
+    timeout-minutes: 30
     steps:
+      # actions/checkout cannot be used: this repository stores Git objects with
+      # SHA-256 IDs, and checkout initialises a SHA-1 repository, which fails with
+      # "fatal: mismatched algorithms: client sha1; server sha256".
+      # codeload.github.com serves a tarball of the exact commit being built and,
+      # unlike api.github.com, is not subject to the shared-IP API rate limit.
       - name: Download source archive
         run: |
+          set -euo pipefail
+          url="https://codeload.github.com/${GITHUB_REPOSITORY}/tar.gz/${GITHUB_SHA}"
+          echo "Downloading ${url}"
           curl --fail --location --silent --show-error \
-            https://api.github.com/repos/hatemdardour88-sys/livelisten/tarball/main \
-            --output source.tar.gz
-          mkdir source
-          tar -xzf source.tar.gz --strip-components=1 -C source
-          cp -R source/. .
-      - name: Show Xcode version
-        run: xcodebuild -version
+            --retry 5 --retry-delay 5 --retry-all-errors \
+            --output source.tar.gz "${url}"
+          tar -xzf source.tar.gz --strip-components=1
+          rm source.tar.gz
+          test -f project.yml
+          test -f LiveListen/Info.plist
+          ls -la . LiveListen
+
+      - name: Show toolchain
+        run: |
+          xcodebuild -version
+          echo "iphoneos SDK: $(xcrun --sdk iphoneos --show-sdk-version)"
+          swift --version
+
       - name: Install XcodeGen
-        run: brew install xcodegen
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+          HOMEBREW_NO_INSTALL_CLEANUP: "1"
+          HOMEBREW_NO_ENV_HINTS: "1"
+        run: |
+          brew install xcodegen
+          xcodegen --version
+
       - name: Generate Xcode project
-        run: xcodegen generate
+        run: |
+          xcodegen generate
+          xcodebuild -list -project LiveListen.xcodeproj
+
       - name: Build unsigned app
         run: |
+          set -euo pipefail
+          mkdir -p build
           xcodebuild \
             -project LiveListen.xcodeproj \
             -scheme LiveListen \
@@ -38,19 +75,57 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
-            build
+            build 2>&1 | tee build/xcodebuild.log
+
+      - name: Verify app bundle
+        run: |
+          set -euo pipefail
+          APP="build/DerivedData/Build/Products/Release-iphoneos/LiveListen.app"
+          test -d "$APP"
+          plutil -lint "$APP/Info.plist"
+          EXEC="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP/Info.plist")"
+          test -f "$APP/$EXEC"
+          lipo -info "$APP/$EXEC"
+          /usr/libexec/PlistBuddy -c 'Print :MinimumOSVersion' "$APP/Info.plist" || true
+          /usr/libexec/PlistBuddy -c 'Print :UIBackgroundModes' "$APP/Info.plist" || true
+
       - name: Package unsigned IPA
         run: |
-          APP_PATH="build/DerivedData/Build/Products/Release-iphoneos/LiveListen.app"
-          test -d "$APP_PATH"
-          mkdir -p Payload
-          cp -R "$APP_PATH" Payload/LiveListen.app
-          /usr/bin/zip -r LiveListen-unsigned.ipa Payload
+          set -euo pipefail
+          APP="build/DerivedData/Build/Products/Release-iphoneos/LiveListen.app"
+          rm -rf Payload LiveListen-unsigned.ipa
+          mkdir Payload
+          cp -R "$APP" Payload/LiveListen.app
+          /usr/bin/zip -qry LiveListen-unsigned.ipa Payload
           rm -rf Payload
+          unzip -tq LiveListen-unsigned.ipa
+          unzip -l LiveListen-unsigned.ipa | head -15
+
+      - name: Build summary
+        run: |
+          {
+            echo "### LiveListen build"
+            echo ""
+            echo "- Compiled with Xcode: $(xcodebuild -version | head -1)"
+            echo "- Commit: \`${GITHUB_SHA}\`"
+            echo "- Result: **compiled and packaged an UNSIGNED IPA**"
+            echo "- Not yet installable: it must be signed (for example with Sideloadly) first"
+            echo "- Not tested on a physical iPhone by this workflow"
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Upload IPA artifact
         uses: actions/upload-artifact@v4
         with:
           name: LiveListen-IPA
           path: LiveListen-unsigned.ipa
           if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: LiveListen-build-log
+          path: build/xcodebuild.log
+          if-no-files-found: ignore
           retention-days: 14
