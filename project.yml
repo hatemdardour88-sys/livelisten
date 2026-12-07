@@ -16,7 +16,9 @@ targets:
     type: application
     platform: iOS
     sources:
-      - path: LiveListen
+      - path: LiveListen/AudioMonitor.swift
+      - path: LiveListen/ContentView.swift
+      - path: LiveListen/LiveListenApp.swift
     settings:
       base:
         PRODUCT_NAME: LiveListen
