@@ -81,10 +81,23 @@ jobs:
         run: |
           set -euo pipefail
           APP="build/DerivedData/Build/Products/Release-iphoneos/LiveListen.app"
+          EXEC="LiveListen"
           test -d "$APP"
           plutil -lint "$APP/Info.plist"
-          EXEC="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP/Info.plist")"
+
+          # Xcode may omit this reserved bundle key when processing a custom
+          # Info.plist. Validate the real executable, then normalize the
+          # processed app plist before packaging.
           test -f "$APP/$EXEC"
+          if /usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP/Info.plist" >/dev/null 2>&1; then
+            /usr/libexec/PlistBuddy -c "Set :CFBundleExecutable $EXEC" "$APP/Info.plist"
+          else
+            /usr/libexec/PlistBuddy -c "Add :CFBundleExecutable string $EXEC" "$APP/Info.plist"
+          fi
+
+          ACTUAL_EXEC="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP/Info.plist")"
+          test "$ACTUAL_EXEC" = "$EXEC"
+          plutil -lint "$APP/Info.plist"
           lipo -info "$APP/$EXEC"
           /usr/libexec/PlistBuddy -c 'Print :MinimumOSVersion' "$APP/Info.plist" || true
           /usr/libexec/PlistBuddy -c 'Print :UIBackgroundModes' "$APP/Info.plist" || true
