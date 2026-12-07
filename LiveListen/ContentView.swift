@@ -1,15 +1,16 @@
 import SwiftUI
 
 private enum LiveListenPalette {
-    static let background = Color(red: 0.018, green: 0.027, blue: 0.043)
-    static let backgroundRaised = Color(red: 0.035, green: 0.050, blue: 0.073)
-    static let panelTop = Color(red: 0.075, green: 0.091, blue: 0.122)
-    static let panelBottom = Color(red: 0.039, green: 0.052, blue: 0.075)
-    static let border = Color(red: 0.25, green: 0.29, blue: 0.36)
-    static let primary = Color(red: 0.94, green: 0.95, blue: 0.97)
-    static let secondary = Color(red: 0.67, green: 0.71, blue: 0.77)
-    static let muted = Color(red: 0.43, green: 0.48, blue: 0.56)
-    static let recording = Color(red: 0.94, green: 0.25, blue: 0.28)
+    static let background = Color(red: 0.018, green: 0.030, blue: 0.052)
+    static let backgroundDeep = Color(red: 0.010, green: 0.018, blue: 0.034)
+    static let panelTop = Color(red: 0.075, green: 0.105, blue: 0.150)
+    static let panelBottom = Color(red: 0.032, green: 0.052, blue: 0.082)
+    static let panelGlass = Color(red: 0.105, green: 0.135, blue: 0.180)
+    static let border = Color(red: 0.29, green: 0.36, blue: 0.46)
+    static let primary = Color(red: 0.94, green: 0.96, blue: 0.99)
+    static let secondary = Color(red: 0.68, green: 0.73, blue: 0.81)
+    static let muted = Color(red: 0.39, green: 0.47, blue: 0.59)
+    static let recording = Color(red: 0.94, green: 0.25, blue: 0.31)
 }
 
 struct ContentView: View {
@@ -20,9 +21,9 @@ struct ContentView: View {
         ZStack {
             LinearGradient(
                 colors: [
-                    LiveListenPalette.backgroundRaised,
                     LiveListenPalette.background,
-                    Color(red: 0.012, green: 0.018, blue: 0.030)
+                    LiveListenPalette.backgroundDeep,
+                    Color.black
                 ],
                 startPoint: .topLeading,
                 endPoint: .bottomTrailing
@@ -30,14 +31,14 @@ struct ContentView: View {
             .ignoresSafeArea()
 
             Circle()
-                .fill(Color(red: 0.15, green: 0.20, blue: 0.29).opacity(0.22))
-                .frame(width: 310, height: 310)
-                .blur(radius: 85)
-                .offset(x: 170, y: -350)
+                .fill(Color(red: 0.12, green: 0.19, blue: 0.29).opacity(0.24))
+                .frame(width: 330, height: 330)
+                .blur(radius: 100)
+                .offset(x: 175, y: -370)
                 .allowsHitTesting(false)
 
             ScrollView {
-                VStack(spacing: 17) {
+                VStack(spacing: 15) {
                     header
                     monitoringPanel
                     gainPanel
@@ -45,8 +46,8 @@ struct ContentView: View {
                     recordingPanel
                     footer
                 }
-                .padding(.horizontal, 19)
-                .padding(.top, 14)
+                .padding(.horizontal, 18)
+                .padding(.top, 12)
                 .padding(.bottom, 30)
                 .frame(maxWidth: 560)
                 .frame(maxWidth: .infinity)
@@ -56,64 +57,78 @@ struct ContentView: View {
         .alert("Microphone and privacy", isPresented: $showPrivacyNote) {
             Button("Got it", role: .cancel) { }
         } message: {
-            Text("LiveListen uses the microphone after you start monitoring. Recording starts only when you press Record. Files stay in this app's local storage. Get permission before recording other people.")
+            Text("LiveListen uses the microphone after you start monitoring. Recording begins only when you press Record. Files stay in this app's local storage. Get permission before recording other people.")
         }
         .animation(.easeInOut(duration: 0.22), value: audio.isMonitoring)
         .animation(.easeInOut(duration: 0.22), value: audio.isRecording)
     }
 
     private var header: some View {
-        HStack(spacing: 13) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 13, style: .continuous)
-                    .fill(Color.white.opacity(0.055))
-                    .overlay {
-                        RoundedRectangle(cornerRadius: 13, style: .continuous)
-                            .stroke(LiveListenPalette.border.opacity(0.7), lineWidth: 1)
-                    }
-                Image(systemName: "waveform")
-                    .font(.system(size: 22, weight: .medium))
-                    .foregroundStyle(LiveListenPalette.primary)
+        VStack(spacing: 13) {
+            HStack(spacing: 12) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 13, style: .continuous)
+                        .fill(Color.white.opacity(0.055))
+                        .overlay {
+                            RoundedRectangle(cornerRadius: 13, style: .continuous)
+                                .stroke(LiveListenPalette.border.opacity(0.72), lineWidth: 1)
+                        }
+
+                    Image(systemName: "waveform")
+                        .font(.system(size: 22, weight: .semibold))
+                        .foregroundStyle(LiveListenPalette.primary)
+                }
+                .frame(width: 47, height: 47)
+
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("LIVELISTEN")
+                        .font(.system(size: 19, weight: .bold, design: .monospaced))
+                        .tracking(1.25)
+                        .foregroundStyle(LiveListenPalette.primary)
+
+                    Text("LISTEN  /  RECORD  /  FOCUS")
+                        .font(.system(size: 8, weight: .medium, design: .monospaced))
+                        .tracking(1.1)
+                        .foregroundStyle(LiveListenPalette.secondary)
+                }
+
+                Spacer(minLength: 8)
+
+                Button {
+                    showPrivacyNote = true
+                } label: {
+                    Image(systemName: "slider.horizontal.3")
+                        .font(.system(size: 16, weight: .medium))
+                        .foregroundStyle(LiveListenPalette.primary)
+                        .frame(width: 43, height: 43)
+                        .background(Color.white.opacity(0.055), in: Circle())
+                        .overlay(Circle().stroke(LiveListenPalette.border.opacity(0.7), lineWidth: 1))
+                }
+                .accessibilityLabel("Privacy and app information")
             }
-            .frame(width: 48, height: 48)
 
-            VStack(alignment: .leading, spacing: 4) {
-                Text("LIVELISTEN")
-                    .font(.system(size: 19, weight: .bold, design: .monospaced))
-                    .tracking(1.1)
-                    .foregroundStyle(LiveListenPalette.primary)
-
-                Text("HEAR EVERY DETAIL")
-                    .font(.system(size: 9, weight: .medium, design: .monospaced))
-                    .tracking(2.6)
-                    .foregroundStyle(LiveListenPalette.secondary)
-            }
-
-            Spacer(minLength: 8)
-
-            Button {
-                showPrivacyNote = true
-            } label: {
-                Image(systemName: "info")
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(LiveListenPalette.primary)
-                    .frame(width: 43, height: 43)
-                    .background(Color.white.opacity(0.055), in: Circle())
-                    .overlay(Circle().stroke(LiveListenPalette.border.opacity(0.8), lineWidth: 1))
-            }
-            .accessibilityLabel("Privacy information")
+            Rectangle()
+                .fill(
+                    LinearGradient(
+                        colors: [
+                            LiveListenPalette.border.opacity(0.05),
+                            LiveListenPalette.border.opacity(0.85),
+                            LiveListenPalette.border.opacity(0.05)
+                        ],
+                        startPoint: .leading,
+                        endPoint: .trailing
+                    )
+                )
+                .frame(height: 1)
         }
-        .padding(.top, 5)
-        .padding(.bottom, 3)
+        .padding(.top, 3)
+        .padding(.bottom, 2)
     }
 
     private var monitoringPanel: some View {
-        VStack(spacing: 17) {
+        VStack(spacing: 15) {
             HStack {
-                Text("01 / LIVE INPUT")
-                    .font(.system(size: 10, weight: .semibold, design: .monospaced))
-                    .tracking(1.6)
-                    .foregroundStyle(LiveListenPalette.secondary)
+                sectionLabel("01", "LIVE INPUT")
 
                 Spacer()
 
@@ -121,32 +136,56 @@ struct ContentView: View {
                     Circle()
                         .fill(audio.isMonitoring ? LiveListenPalette.primary : LiveListenPalette.muted)
                         .frame(width: 6, height: 6)
+
                     Text(audio.isMonitoring ? "ACTIVE" : "STANDBY")
                         .font(.system(size: 9, weight: .bold, design: .monospaced))
-                        .tracking(1.1)
+                        .tracking(1.2)
                         .foregroundStyle(LiveListenPalette.secondary)
                 }
+                .padding(.horizontal, 10)
+                .padding(.vertical, 7)
+                .background(Color.white.opacity(0.045), in: Capsule())
+                .overlay(Capsule().stroke(LiveListenPalette.border.opacity(0.45), lineWidth: 1))
             }
 
             ZStack {
                 Circle()
-                    .stroke(Color.white.opacity(0.07), lineWidth: 1)
-                    .frame(width: 152, height: 152)
+                    .stroke(Color.white.opacity(0.055), lineWidth: 1)
+                    .frame(width: 166, height: 166)
 
                 Circle()
                     .stroke(
                         LinearGradient(
-                            colors: [LiveListenPalette.primary.opacity(0.75), LiveListenPalette.muted.opacity(0.3)],
+                            colors: [
+                                LiveListenPalette.primary.opacity(0.82),
+                                LiveListenPalette.muted.opacity(0.24),
+                                LiveListenPalette.primary.opacity(0.48)
+                            ],
                             startPoint: .topLeading,
                             endPoint: .bottomTrailing
                         ),
                         lineWidth: 1.5
                     )
-                    .frame(width: 128, height: 128)
+                    .frame(width: 143, height: 143)
 
                 Circle()
-                    .fill(Color.white.opacity(audio.isMonitoring ? 0.09 : 0.035))
-                    .frame(width: 112, height: 112)
+                    .stroke(Color.white.opacity(0.10), lineWidth: 5)
+                    .frame(width: 125, height: 125)
+                    .blur(radius: 7)
+
+                Circle()
+                    .fill(
+                        RadialGradient(
+                            colors: [
+                                LiveListenPalette.panelGlass.opacity(0.95),
+                                LiveListenPalette.backgroundDeep.opacity(0.98)
+                            ],
+                            center: .center,
+                            startRadius: 8,
+                            endRadius: 72
+                        )
+                    )
+                    .frame(width: 116, height: 116)
 
                 Image(systemName: audio.isMonitoring ? "mic.fill" : "mic")
                     .font(.system(size: 39, weight: .light))
@@ -163,14 +202,14 @@ struct ContentView: View {
                 Text(audio.isMonitoring
                      ? "Audio is routed to your selected output"
                      : "Connect headphones for the best experience")
-                    .font(.system(size: 12, weight: .regular))
+                    .font(.system(size: 11, weight: .regular))
                     .foregroundStyle(LiveListenPalette.secondary)
                     .multilineTextAlignment(.center)
             }
 
-            SignalBars(isActive: audio.isMonitoring)
-                .padding(.horizontal, 7)
-                .padding(.top, 1)
+            PixelWaveform(isActive: audio.isMonitoring)
+                .frame(height: 34)
+                .padding(.horizontal, 4)
 
             Button {
                 Task {
@@ -183,48 +222,57 @@ struct ContentView: View {
             } label: {
                 HStack(spacing: 10) {
                     Image(systemName: audio.isMonitoring ? "stop.fill" : "play.fill")
-                        .font(.system(size: 13, weight: .bold))
+                        .font(.system(size: 12, weight: .bold))
+
                     Text(audio.isMonitoring ? "STOP LISTENING" : "START MONITORING")
-                        .font(.system(size: 12, weight: .bold, design: .monospaced))
-                        .tracking(1.1)
+                        .font(.system(size: 11, weight: .bold, design: .monospaced))
+                        .tracking(1.15)
+
+                    Spacer()
+
+                    Image(systemName: "arrow.up.right")
+                        .font(.system(size: 10, weight: .semibold))
+                        .opacity(0.65)
                 }
-                .foregroundStyle(audio.isMonitoring ? LiveListenPalette.primary : LiveListenPalette.background)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 16)
+                .foregroundStyle(audio.isMonitoring ? LiveListenPalette.primary : LiveListenPalette.backgroundDeep)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 15)
                 .background(
-                    audio.isMonitoring ? Color.white.opacity(0.075) : LiveListenPalette.primary,
-                    in: RoundedRectangle(cornerRadius: 15, style: .continuous)
+                    audio.isMonitoring
+                        ? Color.white.opacity(0.075)
+                        : LiveListenPalette.primary,
+                    in: RoundedRectangle(cornerRadius: 14, style: .continuous)
                 )
                 .overlay {
-                    RoundedRectangle(cornerRadius: 15, style: .continuous)
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
                         .stroke(
-                            audio.isMonitoring ? LiveListenPalette.border : Color.white.opacity(0.8),
+                            audio.isMonitoring ? LiveListenPalette.border : Color.white.opacity(0.75),
                             lineWidth: 1
                         )
                 }
             }
             .buttonStyle(.plain)
         }
-        .padding(19)
-        .retroPanel()
+        .padding(18)
+        .glassPanel(pixelCorners: true)
     }
 
     private var gainPanel: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .center) {
                 Label {
-                    Text("MICROPHONE GAIN")
-                        .font(.system(size: 11, weight: .semibold, design: .monospaced))
-                        .tracking(0.8)
+                    Text("GAIN")
+                        .font(.system(size: 11, weight: .bold, design: .monospaced))
+                        .tracking(1.1)
                 } icon: {
-                    Image(systemName: "slider.horizontal.3")
+                    Image(systemName: "mic")
                         .font(.system(size: 15, weight: .medium))
                 }
                 .foregroundStyle(LiveListenPalette.primary)
 
                 Spacer()
 
-                Text("\(audio.gain, specifier: "%.1f")x")
+                Text(String(format: "%.1fx", audio.gain))
                     .font(.system(size: 18, weight: .bold, design: .monospaced))
                     .monospacedDigit()
                     .foregroundStyle(LiveListenPalette.primary)
@@ -236,49 +284,54 @@ struct ContentView: View {
                 .accessibilityLabel("Microphone gain")
 
             HStack {
-                Text("1x  /  ORIGINAL")
+                Text("1.0x  /  ORIGINAL")
                 Spacer()
-                Text("5x  /  HIGH GAIN")
+                Text("5.0x  /  MAX")
             }
-            .font(.system(size: 9, weight: .medium, design: .monospaced))
-            .tracking(0.35)
+            .font(.system(size: 8, weight: .medium, design: .monospaced))
+            .tracking(0.45)
             .foregroundStyle(LiveListenPalette.secondary)
 
-            HStack(alignment: .top, spacing: 8) {
+            HStack(alignment: .top, spacing: 7) {
                 Image(systemName: "exclamationmark.triangle")
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(.system(size: 10, weight: .semibold))
+
                 Text("High gain can distort sound and may be too loud. Keep output volume low and increase it gradually.")
-                    .font(.system(size: 11))
+                    .font(.system(size: 10))
                     .fixedSize(horizontal: false, vertical: true)
             }
             .foregroundStyle(LiveListenPalette.secondary)
-            .padding(.top, 2)
+            .padding(.top, 1)
         }
-        .padding(18)
-        .retroPanel()
+        .padding(17)
+        .glassPanel()
     }
 
     private var voiceFocusPanel: some View {
-        HStack(spacing: 13) {
+        HStack(spacing: 12) {
             ZStack {
                 RoundedRectangle(cornerRadius: 12, style: .continuous)
                     .fill(Color.white.opacity(0.055))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            .stroke(LiveListenPalette.border.opacity(0.42), lineWidth: 1)
+                    }
+
                 Image(systemName: "waveform.badge.mic")
-                    .font(.system(size: 20, weight: .medium))
+                    .font(.system(size: 19, weight: .medium))
                     .foregroundStyle(LiveListenPalette.primary)
             }
-            .frame(width: 44, height: 44)
+            .frame(width: 43, height: 43)
 
             VStack(alignment: .leading, spacing: 4) {
                 Text("VOICE FOCUS")
-                    .font(.system(size: 12, weight: .bold, design: .monospaced))
-                    .tracking(0.6)
+                    .font(.system(size: 11, weight: .bold, design: .monospaced))
+                    .tracking(0.8)
                     .foregroundStyle(LiveListenPalette.primary)
 
-                Text("Apple voice processing · route dependent")
+                Text("Reduce background noise")
                     .font(.system(size: 10))
                     .foregroundStyle(LiveListenPalette.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
             }
 
             Spacer(minLength: 5)
@@ -294,22 +347,14 @@ struct ContentView: View {
             .disabled(audio.isRecording)
             .accessibilityLabel("Voice Focus")
         }
-        .padding(16)
-        .retroPanel()
+        .padding(15)
+        .glassPanel()
     }
 
     private var recordingPanel: some View {
         VStack(alignment: .leading, spacing: 13) {
             HStack {
-                Label {
-                    Text("LOCAL RECORDING")
-                        .font(.system(size: 11, weight: .semibold, design: .monospaced))
-                        .tracking(0.8)
-                } icon: {
-                    Image(systemName: "record.circle")
-                        .font(.system(size: 15, weight: .medium))
-                }
-                .foregroundStyle(LiveListenPalette.primary)
+                sectionLabel("02", "LOCAL RECORDING")
 
                 Spacer()
 
@@ -317,9 +362,10 @@ struct ContentView: View {
                     Circle()
                         .fill(audio.isRecording ? LiveListenPalette.recording : LiveListenPalette.muted)
                         .frame(width: 7, height: 7)
+
                     Text(audio.isRecording ? "RECORDING" : "ON DEVICE")
                         .font(.system(size: 9, weight: .bold, design: .monospaced))
-                        .tracking(0.8)
+                        .tracking(0.9)
                         .foregroundStyle(audio.isRecording ? LiveListenPalette.recording : LiveListenPalette.secondary)
                 }
             }
@@ -338,27 +384,37 @@ struct ContentView: View {
 
                     Text(audio.isRecording ? "STOP RECORDING" : "START RECORDING")
                         .font(.system(size: 11, weight: .bold, design: .monospaced))
-                        .tracking(0.8)
+                        .tracking(0.75)
 
                     Spacer()
 
-                    Text(audio.isRecording ? "SAVING LOCALLY" : "PRIVATE STORAGE")
+                    Text("LOCAL FILE")
                         .font(.system(size: 8, weight: .medium, design: .monospaced))
-                        .tracking(0.4)
+                        .tracking(0.7)
                         .foregroundStyle(LiveListenPalette.secondary)
                 }
                 .foregroundStyle(LiveListenPalette.primary)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 15)
-                .background(Color.white.opacity(0.055), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+                .background(
+                    audio.isRecording
+                        ? LiveListenPalette.recording.opacity(0.09)
+                        : Color.white.opacity(0.055),
+                    in: RoundedRectangle(cornerRadius: 13, style: .continuous)
+                )
                 .overlay {
                     RoundedRectangle(cornerRadius: 13, style: .continuous)
-                        .stroke(LiveListenPalette.border.opacity(0.75), lineWidth: 1)
+                        .stroke(
+                            audio.isRecording
+                                ? LiveListenPalette.recording.opacity(0.60)
+                                : LiveListenPalette.border.opacity(0.70),
+                            lineWidth: 1
+                        )
                 }
             }
             .buttonStyle(.plain)
             .disabled(!audio.isMonitoring)
-            .opacity(audio.isMonitoring ? 1 : 0.55)
+            .opacity(audio.isMonitoring ? 1 : 0.52)
 
             if let url = audio.latestRecordingURL {
                 HStack(spacing: 10) {
@@ -366,7 +422,7 @@ struct ContentView: View {
                         .foregroundStyle(LiveListenPalette.secondary)
 
                     Text(url.lastPathComponent)
-                        .font(.system(size: 10, weight: .medium, design: .monospaced))
+                        .font(.system(size: 9, weight: .medium, design: .monospaced))
                         .foregroundStyle(LiveListenPalette.secondary)
                         .lineLimit(1)
 
@@ -380,6 +436,7 @@ struct ContentView: View {
                         }
                     } label: {
                         Image(systemName: audio.isPlayingRecording ? "stop.fill" : "play.fill")
+                            .font(.system(size: 13, weight: .semibold))
                             .foregroundStyle(LiveListenPalette.primary)
                     }
                     .accessibilityLabel(audio.isPlayingRecording ? "Stop playback" : "Play latest recording")
@@ -389,20 +446,21 @@ struct ContentView: View {
                         audio.deleteLatestRecording()
                     } label: {
                         Image(systemName: "trash")
+                            .font(.system(size: 13, weight: .medium))
                             .foregroundStyle(LiveListenPalette.secondary)
                     }
                     .accessibilityLabel("Delete latest recording")
                 }
-                .padding(.top, 3)
+                .padding(.top, 2)
             }
 
-            Text("Recording begins only when you press the button. Files stay in this app's private storage; nothing is uploaded.")
+            Text("Recording starts only when you press the button. Files remain in this app's private storage.")
                 .font(.system(size: 10))
                 .foregroundStyle(LiveListenPalette.secondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(18)
-        .retroPanel()
+        .padding(17)
+        .glassPanel(pixelCorners: true)
     }
 
     private var footer: some View {
@@ -414,43 +472,62 @@ struct ContentView: View {
                     .multilineTextAlignment(.center)
             }
 
-            HStack(spacing: 9) {
+            HStack(spacing: 8) {
                 Image(systemName: "shield.lefthalf.filled")
-                    .font(.system(size: 12))
-                Text("USE HEADPHONES  ·  START AT LOW VOLUME")
-                    .font(.system(size: 9, weight: .medium, design: .monospaced))
-                    .tracking(0.45)
+                    .font(.system(size: 11))
+
+                Text("HEADPHONES RECOMMENDED  /  LOW VOLUME FIRST")
+                    .font(.system(size: 8, weight: .medium, design: .monospaced))
+                    .tracking(0.35)
             }
             .foregroundStyle(LiveListenPalette.muted)
 
-            Text("CREATED BY HATEM DARDOUR")
-                .font(.system(size: 8, weight: .medium, design: .monospaced))
-                .tracking(1.4)
-                .foregroundStyle(LiveListenPalette.muted.opacity(0.8))
+            Text("—  LISTEN.  RECORD.  FOCUS.  —")
+                .font(.system(size: 9, weight: .semibold, design: .monospaced))
+                .tracking(1.1)
+                .foregroundStyle(LiveListenPalette.secondary.opacity(0.82))
+                .padding(.top, 2)
         }
         .frame(maxWidth: .infinity)
-        .padding(.top, 2)
+        .padding(.top, 3)
+    }
+
+    private func sectionLabel(_ number: String, _ title: String) -> some View {
+        HStack(spacing: 8) {
+            Text(number)
+                .foregroundStyle(LiveListenPalette.muted)
+
+            Text("/")
+                .foregroundStyle(LiveListenPalette.border)
+
+            Text(title)
+                .foregroundStyle(LiveListenPalette.secondary)
+        }
+        .font(.system(size: 9, weight: .bold, design: .monospaced))
+        .tracking(1.0)
     }
 }
 
-private struct SignalBars: View {
+private struct PixelWaveform: View {
     let isActive: Bool
 
     private let heights: [CGFloat] = [
-        12, 20, 15, 29, 38, 22, 17, 31, 43, 25, 18,
-        34, 45, 24, 16, 29, 39, 21, 14, 27, 18
+        9, 15, 23, 13, 28, 19, 34, 23, 15, 30, 39,
+        22, 14, 27, 36, 18, 29, 41, 24, 16, 31, 21,
+        35, 18, 27, 13, 22, 16, 9
     ]
 
     var body: some View {
-        HStack(alignment: .center, spacing: 5) {
+        HStack(alignment: .center, spacing: 4) {
             ForEach(heights.indices, id: \.self) { index in
-                Capsule()
+                Rectangle()
                     .fill(
                         isActive && index.isMultiple(of: 3)
                             ? LiveListenPalette.primary
-                            : LiveListenPalette.muted.opacity(isActive ? 0.85 : 0.48)
+                            : LiveListenPalette.muted.opacity(isActive ? 0.78 : 0.48)
                     )
-                    .frame(width: 3, height: heights[index])
+                    .frame(maxWidth: .infinity)
+                    .frame(height: heights[index])
             }
         }
         .frame(maxWidth: .infinity)
@@ -458,24 +535,63 @@ private struct SignalBars: View {
     }
 }
 
-private struct RetroPanel: ViewModifier {
+private struct PixelCornerFrame: Shape {
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        let arm = min(17, min(rect.width, rect.height) * 0.16)
+        let w = rect.width
+        let h = rect.height
+
+        path.move(to: CGPoint(x: 0, y: arm))
+        path.addLine(to: CGPoint(x: 0, y: 0))
+        path.addLine(to: CGPoint(x: arm, y: 0))
+
+        path.move(to: CGPoint(x: w - arm, y: 0))
+        path.addLine(to: CGPoint(x: w, y: 0))
+        path.addLine(to: CGPoint(x: w, y: arm))
+
+        path.move(to: CGPoint(x: w, y: h - arm))
+        path.addLine(to: CGPoint(x: w, y: h))
+        path.addLine(to: CGPoint(x: w - arm, y: h))
+
+        path.move(to: CGPoint(x: arm, y: h))
+        path.addLine(to: CGPoint(x: 0, y: h))
+        path.addLine(to: CGPoint(x: 0, y: h - arm))
+
+        return path
+    }
+}
+
+private struct GlassPanel: ViewModifier {
+    var pixelCorners = false
+
     func body(content: Content) -> some View {
         content
-            .background(
-                LinearGradient(
-                    colors: [LiveListenPalette.panelTop, LiveListenPalette.panelBottom],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                ),
-                in: RoundedRectangle(cornerRadius: 21, style: .continuous)
-            )
+            .background {
+                RoundedRectangle(cornerRadius: 21, style: .continuous)
+                    .fill(
+                        LinearGradient(
+                            colors: [
+                                LiveListenPalette.panelTop,
+                                LiveListenPalette.panelBottom
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 21, style: .continuous)
+                            .fill(Color.white.opacity(0.018))
+                    }
+            }
             .overlay {
                 RoundedRectangle(cornerRadius: 21, style: .continuous)
                     .stroke(
                         LinearGradient(
                             colors: [
-                                LiveListenPalette.border.opacity(0.95),
-                                Color.white.opacity(0.055)
+                                LiveListenPalette.border.opacity(0.92),
+                                Color.white.opacity(0.045),
+                                LiveListenPalette.border.opacity(0.35)
                             ],
                             startPoint: .topLeading,
                             endPoint: .bottomTrailing
@@ -483,12 +599,20 @@ private struct RetroPanel: ViewModifier {
                         lineWidth: 1
                     )
             }
-            .shadow(color: .black.opacity(0.22), radius: 16, x: 0, y: 9)
+            .overlay {
+                if pixelCorners {
+                    PixelCornerFrame()
+                        .stroke(LiveListenPalette.secondary.opacity(0.68), lineWidth: 1.15)
+                        .padding(1)
+                        .allowsHitTesting(false)
+                }
+            }
+            .shadow(color: .black.opacity(0.24), radius: 15, x: 0, y: 8)
     }
 }
 
 private extension View {
-    func retroPanel() -> some View {
-        modifier(RetroPanel())
+    func glassPanel(pixelCorners: Bool = false) -> some View {
+        modifier(GlassPanel(pixelCorners: pixelCorners))
     }
 }
