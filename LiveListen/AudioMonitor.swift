@@ -13,7 +13,7 @@ final class AudioMonitor: ObservableObject {
     @Published var voiceFocusEnabled = false
 
     private let engine = AVAudioEngine()
-    private let gainUnit = AVAudioUnitEQ(numberOfBands: 0)
+    private let gainUnit = AVAudioUnitEQ(numberOfBands: 1)
     private var graphConfigured = false
     private var recordingFile: AVAudioFile?
     private var recordingURL: URL?
