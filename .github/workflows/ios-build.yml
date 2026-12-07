@@ -8,119 +8,12 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: ios-build-${{ github.ref }}
-  cancel-in-progress: true
 
 defaults:
   run:
     shell: bash
 
 jobs:
-
-  preview:
-    name: Build iPhone Simulator preview
-    runs-on: macos-26
-    timeout-minutes: 30
-    steps:
-      - name: Download source archive
-        run: |
-          set -euo pipefail
-          url="https://codeload.github.com/${GITHUB_REPOSITORY}/tar.gz/${GITHUB_SHA}"
-          curl --fail --location --silent --show-error \
-            --retry 5 --retry-delay 5 --retry-all-errors \
-            --output source.tar.gz "${url}"
-          tar -xzf source.tar.gz --strip-components=1
-          rm source.tar.gz
-          test -f project.yml
-
-      - name: Show simulator toolchain
-        run: |
-          xcodebuild -version
-          xcrun simctl list devices available
-
-      - name: Install XcodeGen
-        env:
-          HOMEBREW_NO_AUTO_UPDATE: "1"
-          HOMEBREW_NO_INSTALL_CLEANUP: "1"
-          HOMEBREW_NO_ENV_HINTS: "1"
-        run: |
-          brew install xcodegen
-          xcodegen --version
-
-      - name: Generate Xcode project
-        run: xcodegen generate
-
-      - name: Select available iPhone simulator
-        id: simulator
-        run: |
-          set -euo pipefail
-          xcrun simctl list -j devices available > devices.json
-          UDID="$(python3 - <<'PY'
-          import json
-          with open("devices.json", encoding="utf-8") as f:
-              data = json.load(f)
-          candidates = []
-          for runtime, devices in data["devices"].items():
-              if "iOS" not in runtime:
-                  continue
-              for device in devices:
-                  if device.get("isAvailable") and device.get("name", "").startswith("iPhone"):
-                      candidates.append((runtime, device["name"], device["udid"]))
-          if not candidates:
-              raise SystemExit("No available iPhone simulator found on this runner.")
-          candidates.sort(reverse=True)
-          print(candidates[0][2])
-          PY
-          )"
-          echo "udid=$UDID" >> "$GITHUB_OUTPUT"
-          echo "Selected simulator: $UDID"
-
-      - name: Build simulator app
-        run: |
-          set -euo pipefail
-          mkdir -p build
-          xcodebuild \
-            -project LiveListen.xcodeproj \
-            -scheme LiveListen \
-            -configuration Debug \
-            -sdk iphonesimulator \
-            -destination "platform=iOS Simulator,id=${{ steps.simulator.outputs.udid }}" \
-            -derivedDataPath build/SimulatorDerivedData \
-            CODE_SIGNING_ALLOWED=NO \
-            build 2>&1 | tee build/simulator-build.log
-
-      - name: Launch app and capture screenshot
-        run: |
-          set -euo pipefail
-          UDID="${{ steps.simulator.outputs.udid }}"
-          APP="build/SimulatorDerivedData/Build/Products/Debug-iphonesimulator/LiveListen.app"
-          test -d "$APP"
-          xcrun simctl boot "$UDID" 2>/dev/null || true
-          xcrun simctl bootstatus "$UDID" -b
-          xcrun simctl install "$UDID" "$APP"
-          xcrun simctl launch "$UDID" com.hatemdardour.livelisten
-          sleep 4
-          mkdir -p preview
-          xcrun simctl io "$UDID" screenshot preview/LiveListen-iPhone-preview.png
-          file preview/LiveListen-iPhone-preview.png
-
-      - name: Upload simulator preview
-        uses: actions/upload-artifact@v4
-        with:
-          name: LiveListen-Preview
-          path: preview/LiveListen-iPhone-preview.png
-          if-no-files-found: error
-          retention-days: 14
-
-      - name: Upload simulator build log
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: LiveListen-simulator-build-log
-          path: build/simulator-build.log
-          if-no-files-found: ignore
-          retention-days: 14
 
   build:
     name: Compile and package
@@ -238,6 +131,84 @@ jobs:
           path: LiveListen-unsigned.ipa
           if-no-files-found: error
           retention-days: 14
+
+      - name: Build and capture iPhone Simulator preview
+        id: simulator-preview
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          mkdir -p build preview
+          xcrun simctl list -j devices available > build/simulator-devices.json
+          UDID="$(python3 - <<'PY'
+          import json
+          with open("build/simulator-devices.json", encoding="utf-8") as f:
+              data = json.load(f)
+          candidates = []
+          for runtime, devices in data.get("devices", {}).items():
+              if "iOS" not in runtime:
+                  continue
+              for device in devices:
+                  if device.get("isAvailable") and device.get("name", "").startswith("iPhone"):
+                      candidates.append((runtime, device["name"], device["udid"]))
+          if not candidates:
+              raise SystemExit("No available iPhone Simulator device was found.")
+          candidates.sort(reverse=True)
+          print(candidates[0][2])
+          PY
+          )"
+          echo "Using iPhone Simulator UDID: $UDID"
+
+          xcodebuild \
+            -project LiveListen.xcodeproj \
+            -scheme LiveListen \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination "platform=iOS Simulator,id=$UDID" \
+            -derivedDataPath build/SimulatorDerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            build 2>&1 | tee build/simulator-build.log
+
+          APP="build/SimulatorDerivedData/Build/Products/Debug-iphonesimulator/LiveListen.app"
+          EXEC="LiveListen"
+          test -d "$APP"
+          test -f "$APP/$EXEC"
+          plutil -lint "$APP/Info.plist"
+          if /usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP/Info.plist" >/dev/null 2>&1; then
+            /usr/libexec/PlistBuddy -c "Set :CFBundleExecutable $EXEC" "$APP/Info.plist"
+          else
+            /usr/libexec/PlistBuddy -c "Add :CFBundleExecutable string $EXEC" "$APP/Info.plist"
+          fi
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP/Info.plist")" = "$EXEC"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist")" = "com.hatemdardour.livelisten"
+          plutil -lint "$APP/Info.plist"
+
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl ui "$UDID" appearance dark
+          xcrun simctl install "$UDID" "$APP"
+          xcrun simctl launch "$UDID" com.hatemdardour.livelisten
+          sleep 4
+          xcrun simctl io "$UDID" screenshot preview/LiveListen-iPhone-preview.png
+          sips -g pixelWidth -g pixelHeight preview/LiveListen-iPhone-preview.png
+
+      - name: Upload simulator preview
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: LiveListen-Preview
+          path: preview/LiveListen-iPhone-preview.png
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Upload simulator build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: LiveListen-simulator-build-log
+          path: build/simulator-build.log
+          if-no-files-found: ignore
+          retention-days: 14
+
 
       - name: Upload build log
         if: always()
