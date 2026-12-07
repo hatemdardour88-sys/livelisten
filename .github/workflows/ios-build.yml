@@ -12,10 +12,14 @@ jobs:
   build:
     runs-on: macos-15
     steps:
-      - name: Check out source
-        uses: actions/checkout@v4
-        with:
-          ref: refs/heads/main
+      - name: Download source archive
+        run: |
+          curl --fail --location --silent --show-error \
+            https://api.github.com/repos/hatemdardour88-sys/livelisten/tarball/main \
+            --output source.tar.gz
+          mkdir source
+          tar -xzf source.tar.gz --strip-components=1 -C source
+          cp -R source/. .
       - name: Show Xcode version
         run: xcodebuild -version
       - name: Install XcodeGen
