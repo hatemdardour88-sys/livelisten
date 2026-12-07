@@ -6,6 +6,7 @@ import Foundation
 final class AudioMonitor: ObservableObject {
     @Published private(set) var isMonitoring = false
     @Published private(set) var isRecording = false
+    @Published private(set) var isPlayingRecording = false
     @Published private(set) var latestRecordingURL: URL?
     @Published private(set) var errorMessage: String?
     @Published var gain: Double = 1.0 { didSet { updateGain() } }
@@ -13,9 +14,11 @@ final class AudioMonitor: ObservableObject {
 
     private let engine = AVAudioEngine()
     private let gainUnit = AVAudioUnitEQ(numberOfBands: 0)
+    private var graphConfigured = false
     private var recordingFile: AVAudioFile?
     private var recordingURL: URL?
     private var tapInstalled = false
+    private var audioPlayer: AVAudioPlayer?
 
     var recordingsDirectory: URL {
         FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
@@ -30,22 +33,27 @@ final class AudioMonitor: ObservableObject {
             return
         }
         do {
+            stopPlayback()
             try configureAudioSession()
             let input = engine.inputNode
-            if voiceFocusEnabled { try input.setVoiceProcessingEnabled(true) }
             let format = input.outputFormat(forBus: 0)
             guard format.sampleRate > 0, format.channelCount > 0 else {
                 throw AudioMonitorError.inputUnavailable
             }
-            engine.attach(gainUnit)
-            engine.connect(input, to: gainUnit, format: format)
-            engine.connect(gainUnit, to: engine.mainMixerNode, format: format)
+
+            if !graphConfigured {
+                engine.attach(gainUnit)
+                engine.connect(input, to: gainUnit, format: format)
+                engine.connect(gainUnit, to: engine.mainMixerNode, format: format)
+                graphConfigured = true
+            }
+
+            try input.setVoiceProcessingEnabled(voiceFocusEnabled)
             updateGain()
             try engine.start()
             isMonitoring = true
         } catch {
             engine.stop()
-            engine.reset()
             errorMessage = "Could not start audio: \(error.localizedDescription)"
         }
     }
@@ -58,7 +66,6 @@ final class AudioMonitor: ObservableObject {
             engine.inputNode.removeTap(onBus: 0)
             tapInstalled = false
         }
-        engine.reset()
         isMonitoring = false
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
     }
@@ -81,6 +88,7 @@ final class AudioMonitor: ObservableObject {
             let format = engine.inputNode.outputFormat(forBus: 0)
             recordingFile = try AVAudioFile(forWriting: url, settings: format.settings)
             recordingURL = url
+
             if !tapInstalled {
                 engine.inputNode.installTap(onBus: 0, bufferSize: 2048, format: format) { [weak self] buffer, _ in
                     guard let self else { return }
@@ -105,18 +113,45 @@ final class AudioMonitor: ObservableObject {
 
     func stopRecording() {
         guard isRecording || recordingFile != nil else { return }
-        recordingFile = nil
-        isRecording = false
-        if let url = recordingURL { latestRecordingURL = url }
-        recordingURL = nil
         if tapInstalled {
             engine.inputNode.removeTap(onBus: 0)
             tapInstalled = false
         }
+        recordingFile = nil
+        isRecording = false
+        if let url = recordingURL { latestRecordingURL = url }
+        recordingURL = nil
+    }
+
+    func playLatestRecording() {
+        guard !isMonitoring, let url = latestRecordingURL else {
+            errorMessage = "Stop live monitoring before playing a recording."
+            return
+        }
+        do {
+            stopPlayback()
+            let session = AVAudioSession.sharedInstance()
+            try session.setCategory(.playback, mode: .default, options: [.mixWithOthers])
+            try session.setActive(true)
+            audioPlayer = try AVAudioPlayer(contentsOf: url)
+            audioPlayer?.prepareToPlay()
+            isPlayingRecording = audioPlayer?.play() ?? false
+            if !isPlayingRecording { errorMessage = "The recording could not be played." }
+        } catch {
+            errorMessage = "Could not play recording: \(error.localizedDescription)"
+        }
+    }
+
+    func stopPlayback() {
+        audioPlayer?.stop()
+        audioPlayer = nil
+        isPlayingRecording = false
+        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
     }
 
     func deleteLatestRecording() {
         guard let url = latestRecordingURL else { return }
+        stopPlayback()
         do {
             try FileManager.default.removeItem(at: url)
             latestRecordingURL = nil
