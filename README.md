@@ -1,78 +1,37 @@
 # LiveListen
 
-**LiveListen** is a free, open-source iOS app for local microphone monitoring and recording, created by **Hatem Dardour**.
+**LiveListen** is a free, open-source iOS audio utility created by **Hatem Dardour**.
 
-It is designed around a clean, dark glass-inspired interface and includes live headphone monitoring, adjustable gain, an optional iOS voice-processing mode, and recordings stored only inside the app on the iPhone.
+Version 1.1 adds built-in microphone selection, a persistent recordings library, optional user-initiated transcription, and light/dark/system appearance settings.
 
 ## Features
 
-- Live microphone monitoring through the current iPhone audio output route, including supported wired and Bluetooth headsets.
-- Start and stop controls for monitoring.
-- Adjustable gain from 1x to 5x, with a conservative 1x default. High gain can cause distortion and may produce unsafe listening levels; begin with low device volume.
-- Optional Voice Focus using Apple's built-in voice-processing capabilities. Availability and results depend on the device and audio route; it is not a promise of studio-grade noise removal.
-- Start/stop recording and local playback.
-- Recordings remain in the app's private Documents directory. The app does not upload recordings or provide cloud sync.
-- Audio background mode is declared for continued audio operation while locked. iOS controls background execution and route behavior, so uninterrupted operation cannot be guaranteed on every device or route.
+- Live microphone monitoring with adjustable 1x–5x digital gain.
+- Back/front built-in microphone source selection where iOS exposes the requested data source. Back microphone is the default.
+- Bluetooth headset microphone input is not enabled; Bluetooth audio may still be used for output.
+- Local recording library with playback, deletion, and Share Sheet export.
+- Optional transcription started only when the user taps Transcribe. Speech permission is requested at that point, and on-device recognition is requested where supported.
+- Dark, Light, and System appearance choices, saved between launches.
+- Retro-inspired monospaced interface details.
 
-## Privacy and responsible use
+## Privacy
 
-LiveListen requests microphone access and displays an in-app recording state. Audio is processed on the device. Record only where you have permission and comply with applicable laws and other people's privacy. Do not use the app to record people secretly. Recordings are stored locally in the app sandbox; deleting the app may delete those recordings.
+Recording starts only after the user presses the recording control. Record only where you have permission and respect other people's privacy. Recordings are stored in the app's Documents/Recordings directory and are not uploaded by LiveListen. Export recordings before deleting the app because local app data may be removed with it.
 
-The app is an audio utility, not a medical device or hearing-protection product. Keep headphone volume at a comfortable level. Amplification does not make quiet audio safe to listen to at high volume.
+Speech recognition availability and whether recognition can remain on-device depend on the iOS version, language, and installed speech model. LiveListen does not automatically transcribe recordings.
 
-## Requirements
+## Important iOS limitations
 
-### To use the app
+- iOS exposes built-in microphone data sources, but the exact front/back source list depends on the iPhone model and current audio route. If the requested orientation is unavailable, the app reports that it is using the default built-in source.
+- Bluetooth A2DP is output-only. Bluetooth headset microphones are deliberately not enabled as input routes.
+- Recordings remain in LiveListen's app sandbox. Third-party apps do not have ordinary direct write access to the Apple Voice Memos library; use Share to export a recording.
+- The app cannot guarantee uninterrupted background operation on every iOS version or route.
+- Digital gain can distort audio. Use headphones and begin at a low output volume.
 
-- iPhone running iOS 17.0 or later.
-- Wired or Bluetooth headphones are optional; the available route is selected by iOS.
-- Microphone permission.
+## Build
 
-### To build the app from this repository
+Open the repository's Actions tab and run the Build unsigned iOS IPA workflow. Download the LiveListen-IPA artifact for the unsigned app. The workflow also uploads a separate LiveListen-Preview PNG screenshot artifact from the iOS Simulator. The IPA must be signed locally before installation.
 
-- A GitHub account and access to this public repository.
-- GitHub Actions (the included workflow builds on a GitHub-hosted macOS runner).
-- Xcode and the iOS SDK are provided by the GitHub runner; you do not need a Mac or local Xcode for the documented GitHub Actions build.
-- XcodeGen is installed automatically by the workflow.
+## Open source and ownership
 
-### To install the unsigned build on Windows
-
-- Windows 10 or 11.
-- Sideloadly for Windows, downloaded from its official website.
-- Apple's web installer versions of iTunes and iCloud for Windows, as required by Sideloadly for device detection. Do not use the Microsoft Store versions for this Sideloadly setup.
-- A data-capable USB cable and an iPhone.
-- An Apple Account for signing the app through Sideloadly. Never share your password or verification codes with the project maintainers or put credentials in this repository.
-
-See [INSTALLATION.md](INSTALLATION.md) for the complete setup tutorial and [CREDITS.md](CREDITS.md) for software owners and acknowledgements.
-
-## Build with GitHub Actions
-
-1. Open the repository's **Actions** tab.
-2. Select **Build unsigned iOS IPA**.
-3. Choose **Run workflow**, or push a commit to the main branch to trigger a build automatically.
-4. Open the completed workflow run.
-5. Download the **LiveListen-IPA** artifact and extract the ZIP to obtain the unsigned IPA.
-
-The workflow packages an unsigned app. It does not contain an Apple signing certificate or provisioning profile. Sideloadly signs the app during installation using the Apple Account you enter locally.
-
-GitHub documents standard hosted-runner usage for public repositories as free and unlimited. See [GitHub Actions billing](https://docs.github.com/en/actions/concepts/billing-and-usage).
-
-## Open source
-
-LiveListen is distributed under the **MIT License**. You may use, copy, modify, merge, publish, distribute, sublicense, and sell copies of the software, subject to the conditions in [LICENSE](LICENSE). The copyright and license notice must be included in copies or substantial portions of the software.
-
-## Author
-
-**Hatem Dardour** — original creator.
-
-## Important limitations
-
-- Microphone monitoring can create feedback or loud output, especially with speakers. Use headphones and start with a low device volume.
-- The 1x–5x control is digital gain, not a guarantee of clean amplification. Strong gain can clip or distort.
-- Voice Focus uses Apple's system voice-processing feature. It may alter audio routing and may not be available for every route.
-- A free Apple Account used for sideloading typically requires periodic re-signing. Sideloadly's automatic refresh depends on the computer, device pairing, network availability, and its own settings.
-- This project is not affiliated with Apple, GitHub, XcodeGen, or Sideloadly.
-
-## Contributing
-
-Bug reports and improvements are welcome through GitHub Issues and Pull Requests. Please do not submit private recordings, Apple Account credentials, signing certificates, or other secrets.
+Copyright © 2026 Hatem Dardour. LiveListen is distributed under the MIT License. The copyright notice identifies the original copyright holder; the MIT License grants everyone the rights described in LICENSE, subject to its conditions.
