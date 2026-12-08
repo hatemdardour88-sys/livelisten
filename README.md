@@ -11,7 +11,7 @@ Version 1.1 adds built-in microphone selection, a persistent recordings library,
 - Bluetooth headset microphone input is not enabled; Bluetooth audio may still be used for output.
 - Local recording library with playback, deletion, and Share Sheet export.
 - Optional transcription started only when the user taps Transcribe. Speech permission is requested at that point, and on-device recognition is requested where supported.
-- Dark, Light, and System appearance choices, saved between launches.
+- Dark, Light, and System appearance choices, saved between launches; the Home Screen icon follows the selected appearance.
 - Retro-inspired monospaced interface details.
 
 ## Privacy
@@ -27,6 +27,7 @@ Speech recognition availability and whether recognition can remain on-device dep
 - Recordings remain in LiveListen's app sandbox. Third-party apps do not have ordinary direct write access to the Apple Voice Memos library; use Share to export a recording.
 - The app cannot guarantee uninterrupted background operation on every iOS version or route.
 - Digital gain can distort audio. Use headphones and begin at a low output volume.
+- iOS may display its own system alert when the app changes its Home Screen icon to match the selected appearance.
 
 ## Build
 

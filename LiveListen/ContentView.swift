@@ -18,6 +18,7 @@ struct ContentView: View {
     @State private var transcribingID: String?
     @State private var recordingToDelete: AudioMonitor.Recording?
     @State private var showDeleteConfirmation = false
+    @State private var isUpdatingAppIcon = false
 
     private var dark: Bool { colorScheme == .dark }
     private var background: Color { dark ? LiveListenPalette.midnight : Color(red: 0.94, green: 0.96, blue: 0.98) }
@@ -45,6 +46,9 @@ struct ContentView: View {
             }
         }
         .preferredColorScheme(appearance == "system" ? nil : (appearance == "light" ? .light : .dark))
+        .onAppear { updateAppIconForAppearance() }
+        .onChange(of: appearance) { _, _ in updateAppIconForAppearance() }
+        .onChange(of: colorScheme) { _, _ in updateAppIconForAppearance() }
         .sheet(isPresented: $showSettings) { settingsSheet }
         .alert("Transcription", isPresented: Binding(
             get: { transcriptionText != nil },
@@ -71,6 +75,33 @@ struct ContentView: View {
             Button("OK", role: .cancel) { audio.clearError() }
         } message: {
             Text(audio.errorMessage ?? "")
+        }
+    }
+
+    private var desiredAppIconName: String? {
+        let useLightIcon = appearance == "light" || (appearance == "system" && colorScheme == .light)
+        return useLightIcon ? "LightAppIcon" : nil
+    }
+
+    private func updateAppIconForAppearance() {
+        guard UIApplication.shared.supportsAlternateIcons else { return }
+
+        let desiredIcon = desiredAppIconName
+        guard UIApplication.shared.alternateIconName != desiredIcon else { return }
+        guard !isUpdatingAppIcon else { return }
+
+        isUpdatingAppIcon = true
+        UIApplication.shared.setAlternateIconName(desiredIcon) { error in
+            DispatchQueue.main.async {
+                self.isUpdatingAppIcon = false
+                if let error {
+                    print("LiveListen: app icon update failed: \\(error.localizedDescription)")
+                }
+                // Re-check after the system finishes in case the appearance changed mid-update.
+                if UIApplication.shared.alternateIconName != self.desiredAppIconName {
+                    self.updateAppIconForAppearance()
+                }
+            }
         }
     }
 
