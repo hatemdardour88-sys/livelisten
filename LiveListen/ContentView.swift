@@ -297,7 +297,7 @@ struct ContentView: View {
                 Section("Appearance") {
                     Picker("Theme", selection: $appearance) {
                         Text("Dark").tag("dark")
-                        Text("Light").tag("light)
+                        Text("Light").tag("light")
                         Text("System").tag("system")
                     }
                     .pickerStyle(.segmented)
