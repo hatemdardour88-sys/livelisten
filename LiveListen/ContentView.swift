@@ -95,7 +95,7 @@ struct ContentView: View {
             DispatchQueue.main.async {
                 self.isUpdatingAppIcon = false
                 if let error {
-                    print("LiveListen: app icon update failed: \\(error.localizedDescription)")
+                    print("LiveListen: app icon update failed: \(error.localizedDescription)")
                 }
                 // Re-check after the system finishes in case the appearance changed mid-update.
                 if UIApplication.shared.alternateIconName != self.desiredAppIconName {
